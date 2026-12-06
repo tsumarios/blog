@@ -2,6 +2,7 @@
 layout: post
 title:  "How to Set Up WireGuard without Getting Headaches"
 date:   2024-07-28
+modified_date: 2026-11-06
 author:
   - "Mario Raciti"
 tags: hardening android web network
@@ -80,13 +81,6 @@ And add the following content to the file, replacing `<private_key>` with the pr
 Address = 10.0.0.1/24
 ListenPort = 51820  # Default port
 PrivateKey = <private_key>
-# Firewall Settings
-PostUp = firewall-cmd --zone=public --add-masquerade
-PostUp = firewall-cmd --direct --add-rule ipv4 filter FORWARD 0 -i wg0 -o eth0 -j ACCEPT
-PostUp = firewall-cmd --direct --add-rule ipv4 nat POSTROUTING 0 -o eth0 -j MASQUERADE
-PostDown = firewall-cmd --zone=public --remove-masquerade
-PostDown = firewall-cmd --direct --remove-rule ipv4 filter FORWARD 0 -i wg0 -o eth0 -j ACCEPT
-PostDown = firewall-cmd --direct --remove-rule ipv4 nat POSTROUTING 0 -o eth0 -j MASQUERADE
 
 # Android Device
 [Peer]
@@ -128,7 +122,14 @@ Then, ensure that the firewall rules are correctly set to allow traffic through 
 
 ```sh
 sudo firewall-cmd --zone=public --add-port=51820/udp --permanent
+sudo firewall-cmd --zone=public --add-masquerade --permanent 
 sudo firewall-cmd --reload
+```
+
+And allow IP forward:
+
+```sh
+echo 'net.ipv4.ip_forward=1' | sudo tee /etc/sysctl.d/99-wireguard.conf
 ```
 
 ### Step 3: Enable and Start WireGuard
